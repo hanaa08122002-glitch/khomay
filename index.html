@@ -431,7 +431,7 @@ var luu = {
 };
 
 /* =================== APP OFFLINE: kết nối sổ, lưu trong máy, hàng chờ gửi =================== */
-var PHIEN_BAN_APP = '1.0.2';
+var PHIEN_BAN_APP = '1.0.3';
 function laUngDung() { return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); }
 var KN = (function () { try { return JSON.parse(luu.lay('ketnoi') || 'null'); } catch (e) { return null; } })();
 var CHO = (function () { try { return JSON.parse(luu.lay('cho') || '[]') || []; } catch (e) { return []; } })();
@@ -797,7 +797,7 @@ var camKn = { luong: null, chay: false };
 function batCamKn() {
   var loi = $('#loiKn'); loi.textContent = '';
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { loi.textContent = 'Máy này không cho quét trực tiếp. Dùng nút "Chụp ảnh mã".'; return; }
-  Promise.all([canJsQR(), navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false })])
+  Promise.all([canJsQR(), navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false })])
     .then(function (kq) {
       var jsQR = kq[0]; camKn.luong = kq[1]; camKn.chay = true;
       $('#knCam').classList.remove('an');
@@ -807,7 +807,7 @@ function batCamKn() {
         if (!camKn.chay) return;
         if (t - lanCuoi > 200 && v.readyState >= 2 && v.videoWidth) {
           lanCuoi = t;
-          var W = v.videoWidth, H = v.videoHeight, k = Math.min(1, 800 / Math.max(W, H));
+          var W = v.videoWidth, H = v.videoHeight, k = Math.min(1, 960 / Math.max(W, H));
           var ma = docTuCanvas(jsQR, v, Math.round(W * k), Math.round(H * k));
           if (ma) { if (navigator.vibrate) navigator.vibrate(60); dungCamKn(); ketNoiVoi(ma); return; }
         }
