@@ -130,9 +130,9 @@ nav.tab-duoi .nut-quet.chon span.chu{color:var(--cam)}
 .nhom + .nhom{margin-top:8px}
 .dau-nhom{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px 11px 12px;background:transparent;border:0;text-align:left;color:inherit}
 .dau-nhom:active{background:var(--mat2)}
-.bieu-nhom{flex:0 0 auto;width:40px;height:40px;border-radius:11px;background:var(--cam-nhat);color:var(--cam-dam);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
-.bieu-nhom b{font-size:15px;font-weight:800;letter-spacing:-.3px}
-.bieu-nhom small{font-size:8.5px;font-weight:800;letter-spacing:.3px;margin-top:2px;text-transform:uppercase}
+.bieu-nhom{flex:0 0 auto;width:46px;height:44px;padding:0 2px;overflow:hidden;border-radius:12px;background:var(--cam-nhat);color:var(--cam-dam);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.bieu-nhom b{font-size:16px;font-weight:800;letter-spacing:-.4px}
+.bieu-nhom small{font-size:7.5px;font-weight:800;letter-spacing:0;margin-top:3px;text-transform:uppercase;white-space:nowrap;line-height:1}
 .mo-ta-nhom{flex:1;min-width:0}
 .ten-nhom{display:block;font-weight:700;font-size:15.5px;letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .phu-nhom{display:block;color:var(--mo);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -143,7 +143,7 @@ nav.tab-duoi .nut-quet.chon span.chu{color:var(--cam)}
 .mui{flex:0 0 auto;width:18px;height:18px;color:var(--mo);transition:transform .18s}
 .nhom.mo .mui{transform:rotate(90deg)}
 .than-nhom{border-top:1px solid var(--vien)}
-.than-nhom .may{border:0;border-radius:0;box-shadow:none;padding:11px 14px 11px 64px}
+.than-nhom .may{border:0;border-radius:0;box-shadow:none;padding:11px 14px 11px 70px}
 .than-nhom .may + .may{border-top:1px solid var(--vien)}
 .than-nhom .may .ten{font-weight:600}
 
@@ -624,7 +624,7 @@ var luu = {
 };
 
 /* =================== APP OFFLINE: kết nối sổ, lưu trong máy, hàng chờ gửi =================== */
-var PHIEN_BAN_APP = '1.1.0';
+var PHIEN_BAN_APP = '1.1.1';
 function laUngDung() { return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); }
 var KN = (function () { try { return JSON.parse(luu.lay('ketnoi') || 'null'); } catch (e) { return null; } })();
 var CHO = (function () { try { return JSON.parse(luu.lay('cho') || '[]') || []; } catch (e) { return []; } })();
