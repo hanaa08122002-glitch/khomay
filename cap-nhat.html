@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cập nhật Sổ nhập hàng cho app offline - VIETANH 02</title>
+<link rel="icon" type="image/png" href="icon-192.png">
+<style>
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;max-width:760px;margin:0 auto;padding:24px 18px 60px;color:#1c1b19;background:#f4f3ef;line-height:1.55}
+h1{font-size:24px;margin:0 0 6px}p.phu{color:#6d6b65;margin:0 0 20px}
+ol{padding-left:22px}li{margin:0 0 10px}b{font-weight:700}
+textarea{width:100%;height:220px;font:12.5px ui-monospace,Menlo,Consolas,monospace;border:1px solid #e4e1da;border-radius:12px;padding:10px;background:#fff;box-sizing:border-box}
+button{background:#e8890c;color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:16px;font-weight:700;cursor:pointer;margin:10px 0}
+.da{background:#1f7a4d}.chu-y{background:#fdf0dc;color:#9a5600;border-radius:12px;padding:11px 13px;margin:16px 0}
+footer{color:#6d6b65;font-size:13px;margin-top:30px}
+</style></head><body>
+<h1>Cập nhật Sổ nhập hàng để dùng app offline</h1>
+<p class="phu">Dành cho cơ sở đã cài Sổ nhập hàng trước ngày 24/12/2026. Làm trên máy tính, khoảng 3 phút, chỉ làm một lần.</p>
+<ol>
+<li>Mở file Sổ nhập hàng của cửa hàng, bấm <b>Tiện ích mở rộng → Apps Script</b>.</li>
+<li>Bấm tệp <b>Mã.gs</b> ở cột trái, bấm vào vùng code, nhấn <b>Ctrl + A</b> rồi <b>Delete</b> để xóa hết.</li>
+<li>Bấm nút <b>Sao chép code</b> bên dưới, quay lại Apps Script, nhấn <b>Ctrl + V</b>, rồi bấm biểu tượng <b>Lưu</b> (hình đĩa).</li>
+<li>Cột trái, mục <b>Thư viện</b>: bấm chữ <b>SoNhapHang</b>, ô Phiên bản chọn <b>4</b>, bấm <b>Lưu</b>.</li>
+<li>Bấm nút xanh <b>Triển khai → Quản lý tùy chọn triển khai</b>, bấm biểu tượng bút chì, ô Phiên bản chọn <b>Phiên bản mới</b>, bấm <b>Triển khai</b> rồi <b>Xong</b>. Link app và Phím tắt iPhone giữ nguyên.</li>
+<li>Quay lại file Sổ nhập hàng, tải lại trang (F5). Menu <b>Sổ nhập hàng</b> có thêm mục <b>Kết nối điện thoại (app offline)</b>.</li>
+</ol>
+<button id="chep">Sao chép code</button>
+<textarea id="ma" readonly>/**
+ * ==================================================================
+ *   SỔ NHẬP HÀNG - phần mềm của VIETANH 02
+ *   © 2026 VIETANH 02. Bản quyền thuộc về VIETANH 02.
+ *   Không được sao chép, bán lại hoặc xóa thông tin bản quyền.
+ * ==================================================================
+ *
+ * File này chỉ gọi thư viện &quot;SoNhapHang&quot; của VIETANH 02. Vui lòng không sửa.
+ * Lần đầu sử dụng: menu &quot;Sổ nhập hàng&quot; &gt; &quot;Cài đặt&quot;.
+ * App Kho máy (iPhone, laptop): triển khai ứng dụng web, rồi menu &quot;Đặt mã PIN cho app&quot; và &quot;Mở app Kho máy&quot;.
+ * App offline trên điện thoại: menu &quot;Kết nối điện thoại (app offline)&quot; hiện mã QR để app quét.
+ */
+
+/* Sổ nhập hàng khi chạy từ menu (file đang mở). Ghi nhớ lại để dùng khi chạy nền. */
+function soTuMenu_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  PropertiesService.getScriptProperties().setProperty(&#x27;ID_SO&#x27;, ss.getId());
+  return ss;
+}
+
+/* Sổ nhập hàng khi chạy nền (trigger, Phím tắt iPhone): lấy theo mã đã ghi nhớ lúc Cài đặt. */
+function soNen_() {
+  var id = PropertiesService.getScriptProperties().getProperty(&#x27;ID_SO&#x27;);
+  if (id) return SpreadsheetApp.openById(id);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (ss) return ss;
+  throw new Error(&#x27;Chưa cài đặt. Mở Sổ nhập hàng, vào menu Sổ nhập hàng &gt; Cài đặt.&#x27;);
+}
+
+/* Không cho hai lần chạy chồng lên nhau trong cùng một file. */
+function coKhoa_(viec, soGiayCho) {
+  var khoa = LockService.getScriptLock();
+  if (!khoa.tryLock((soGiayCho || 60) * 1000)) return null;
+  try {
+    return viec();
+  } finally {
+    khoa.releaseLock();
+  }
+}
+
+
+/* =========================== MENU =========================== */
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu(&#x27;Sổ nhập hàng&#x27;)
+    .addItem(&#x27;Đồng bộ ngay&#x27;, &#x27;dongBoNgay&#x27;)
+    .addItem(&#x27;Đặt NCC đang nhập&#x27;, &#x27;datLoHang&#x27;)
+    .addItem(&#x27;In danh sách máy còn tồn (PDF)&#x27;, &#x27;inMayConTon&#x27;)
+    .addSeparator()
+    .addItem(&#x27;Thông tin cho Phím tắt iPhone&#x27;, &#x27;thongTinPhimTat&#x27;)
+    .addSeparator()
+    .addItem(&#x27;Mở app Kho máy (iPhone, laptop)&#x27;, &#x27;moAppKhoMay&#x27;)
+    .addItem(&#x27;Đặt mã PIN cho app&#x27;, &#x27;datPinApp&#x27;)
+    .addItem(&#x27;Kết nối Sổ thanh lý cho app&#x27;, &#x27;ketNoiThanhLy&#x27;)
+    .addItem(&#x27;Kết nối điện thoại (app offline)&#x27;, &#x27;ketNoiDienThoai&#x27;)
+    .addSeparator()
+    .addItem(&#x27;Cài đặt&#x27;, &#x27;caiDat&#x27;)
+    .addItem(&#x27;Bản quyền sử dụng&#x27;, &#x27;trangThaiBanQuyen&#x27;)
+    .addSeparator()
+    .addItem(&#x27;© Bản quyền thuộc về VIETANH 02&#x27;, &#x27;banQuyen&#x27;)
+    .addToUi();
+}
+
+function caiDat() {
+  var ss = soTuMenu_();
+  var kq = SoNhapHang.caiDat(ss);
+  if (!kq) return;
+
+  // Tạo lại trigger: đồng bộ ngay khi sổ bán hàng được sửa + đồng bộ dự phòng mỗi giờ
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    var ham = t.getHandlerFunction();
+    if (ham === &#x27;khiNhapBanHang&#x27; || ham === &#x27;dongBoTuDong&#x27;) ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger(&#x27;khiNhapBanHang&#x27;).forSpreadsheet(kq.idBanHang).onEdit().create();
+  ScriptApp.newTrigger(&#x27;dongBoTuDong&#x27;).timeBased().everyHours(1).create();
+
+  var tomTat = coKhoa_(function () { return SoNhapHang.dongBo(ss); }) || &#x27;&#x27;;
+  var ui = SpreadsheetApp.getUi();
+  ui.alert(&#x27;Cài đặt xong&#x27;,
+    &#x27;Đã nhận &#x27; + kq.soTab + &#x27; tab bán hàng: &#x27; + kq.tenCacTab.join(&#x27;, &#x27;) + &#x27;\n\n&#x27; + tomTat +
+    &#x27;\n\nMuốn nhập máy bằng iPhone: triển khai ứng dụng web rồi mở menu &quot;Thông tin cho Phím tắt iPhone&quot;.&#x27;,
+    ui.ButtonSet.OK);
+}
+
+function dongBoNgay() {
+  var ss = soTuMenu_();
+  var kq = coKhoa_(function () { return SoNhapHang.dongBo(ss); }, 30);
+  if (kq === null) ss.toast(&#x27;Đang có một lần đồng bộ khác chạy, thử lại sau ít phút.&#x27;, &#x27;Sổ nhập hàng&#x27;, 6);
+}
+
+function datLoHang() {
+  SoNhapHang.datLoHang(soTuMenu_());
+}
+
+function inMayConTon() {
+  SoNhapHang.inMayConTon(soTuMenu_());
+}
+
+function thongTinPhimTat() {
+  var url = &#x27;&#x27;;
+  try { url = ScriptApp.getService().getUrl() || &#x27;&#x27;; } catch (e) { url = &#x27;&#x27;; }
+  SoNhapHang.thongTinPhimTat(soTuMenu_(), url);
+}
+
+function linkWeb_() {
+  try { return ScriptApp.getService().getUrl() || &#x27;&#x27;; } catch (e) { return &#x27;&#x27;; }
+}
+
+function moAppKhoMay() {
+  SoNhapHang.appMenuMo(soTuMenu_(), PropertiesService.getScriptProperties(), linkWeb_());
+}
+
+function datPinApp() {
+  SoNhapHang.appDatPin(soTuMenu_(), PropertiesService.getScriptProperties());
+}
+
+function ketNoiDienThoai() {
+  SoNhapHang.appMenuKetNoi(soTuMenu_(), PropertiesService.getScriptProperties(), linkWeb_());
+}
+
+function ketNoiThanhLy() {
+  SoNhapHang.appKetNoiThanhLy(soTuMenu_());
+}
+
+function trangThaiBanQuyen() {
+  SoNhapHang.trangThaiBanQuyen(soTuMenu_());
+}
+
+function banQuyen() {
+  SoNhapHang.banQuyen();
+}
+
+
+/* =========================== CHẠY NỀN =========================== */
+
+// Trigger &quot;khi chỉnh sửa&quot; gắn vào sổ bán hàng (tạo lúc Cài đặt)
+function khiNhapBanHang(e) {
+  coKhoa_(function () { return SoNhapHang.khiNhap(soNen_(), e); }, 60);
+}
+
+// Trigger mỗi giờ (tạo lúc Cài đặt)
+function dongBoTuDong() {
+  coKhoa_(function () { return SoNhapHang.dongBo(soNen_()); }, 60);
+}
+
+// Phím tắt iPhone gửi mã QR tới đây (cần triển khai ứng dụng web)
+// Phím tắt iPhone và app offline gửi POST vào đây; thư viện tự phân loại.
+function doPost(e) {
+  return SoNhapHang.xuLyPost(soNen_(), PropertiesService.getScriptProperties(), e, LockService.getScriptLock());
+}
+
+// Mở link /exec trên trình duyệt: vào app Kho máy. Gửi kèm qr/text/key: nhập máy như Phím tắt.
+function doGet(e) {
+  return SoNhapHang.xuLyGet(soNen_(), PropertiesService.getScriptProperties(), e);
+}
+
+
+/* =========================== APP KHO MÁY: app gọi các hàm này =========================== */
+
+function kho_() { return PropertiesService.getScriptProperties(); }
+
+function app_dangNhap(pin) { return SoNhapHang.app_dangNhap(soNen_(), kho_(), pin); }
+function app_dangXuat(token) { return SoNhapHang.app_dangXuat(kho_(), token); }
+function app_taiDuLieu(token, ma) { return SoNhapHang.app_taiDuLieu(soNen_(), kho_(), token, ma); }
+function app_docQR(token, ma, qr) { return SoNhapHang.app_docQR(soNen_(), kho_(), token, ma, qr); }
+function app_inTon(token, ma) { return SoNhapHang.app_inTon(soNen_(), kho_(), token, ma); }
+
+function app_luuMay(token, ma, d) {
+  var kq = coKhoa_(function () { return SoNhapHang.app_luuMay(soNen_(), kho_(), token, ma, d); }, 25);
+  if (kq === null) throw new Error(&#x27;Sổ đang bận đồng bộ, thử lại sau vài giây.&#x27;);
+  return kq;
+}
+
+function app_dongBo(token, ma) {
+  var kq = coKhoa_(function () { return SoNhapHang.app_dongBo(soNen_(), kho_(), token, ma); }, 25);
+  if (kq === null) throw new Error(&#x27;Sổ đang đồng bộ, thử lại sau ít phút.&#x27;);
+  return kq;
+}
+</textarea>
+<div class="chu-y">Không sửa gì trong code. Nếu bước 4 không có phiên bản 4, gửi Gmail của cửa hàng cho VIETANH 02 để được mở quyền thư viện.</div>
+<footer>© 2026 Bản quyền thuộc về VIETANH 02</footer>
+<script>
+document.getElementById('chep').onclick = function () {
+  var o = document.getElementById('ma'), b = this;
+  o.focus(); o.select();
+  var xong = function () { b.textContent = 'Đã sao chép, dán vào Mã.gs'; b.className = 'da'; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(o.value).then(xong, function () { document.execCommand('copy'); xong(); });
+  else { document.execCommand('copy'); xong(); }
+};
+</script>
+</body></html>
