@@ -1480,7 +1480,8 @@ function moMenu() {
     '<button class="nut rong" id="mnThoat" style="color:var(--back)">Đăng xuất</button></div>';
   if (d && d.dongBo) h += '<p style="color:var(--mo);font-size:12.5px;margin:14px 0 0">' + esc(d.dongBo) + '</p>';
   h += '<p style="color:var(--mo);font-size:12.5px;margin:14px 0 0">' + (KN ? 'Đang kết nối: <b>' + esc(KN.ten) + '</b> · ' : '') + 'App offline bản ' + PHIEN_BAN_APP +
-    (S.mang === false ? ' · đang mất mạng' : '') + '</p>';
+    (S.mang === false ? ' · đang mất mạng' : '') + '<br>' + (navigator.serviceWorker && navigator.serviceWorker.controller
+      ? 'Đã lưu app trong máy, mở được khi mất mạng.' : 'App chưa lưu trong máy: mở lại app một lần khi có mạng.') + '</p>';
   h += '<p style="color:var(--mo);font-size:12px;margin:14px 0 0;text-align:center">© 2026 ' + esc((d && d.banQuyen) || 'Bản quyền thuộc về VIETANH 02') + '</p>';
   var hop = moHop(h);
   var db = $('#mnDongBo', hop);

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kiểm tra app Kho máy</title>
+<style>body{font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:640px;margin:0 auto;padding:24px 18px;line-height:1.6}b.ok{color:#1f7a4d}b.chua{color:#b23a32}</style></head>
+<body><h1>Kiểm tra app Kho máy</h1><div id="kq">Đang kiểm tra…</div>
+<p><a href="./">Mở app Kho máy</a></p>
+<script>
+(async function () {
+  var d = [], sw = 'serviceWorker' in navigator;
+  d.push('Trình duyệt hỗ trợ dùng offline: ' + (sw ? '<b class="ok">có</b>' : '<b class="chua">không</b>'));
+  if (sw) {
+    var r = null;
+    try { r = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; } catch (e) { d.push('Lỗi: ' + e.message); }
+    d.push('Bộ lưu app: ' + (r && r.active ? '<b class="ok">đang chạy</b>' : '<b class="chua">chưa chạy</b>'));
+    try { var ks = await caches.keys(); d.push('Bản app đã lưu: ' + (ks.length ? '<b class="ok">' + ks.join(', ') + '</b>' : '<b class="chua">chưa có</b>')); } catch (e) {}
+  }
+  document.getElementById('kq').innerHTML = d.join('<br>');
+})();
+</script></body></html>
