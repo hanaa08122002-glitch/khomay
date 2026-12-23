@@ -130,9 +130,10 @@ nav.tab-duoi .nut-quet.chon span.chu{color:var(--cam)}
 .nhom + .nhom{margin-top:8px}
 .dau-nhom{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px 11px 12px;background:transparent;border:0;text-align:left;color:inherit}
 .dau-nhom:active{background:var(--mat2)}
-.bieu-nhom{flex:0 0 auto;width:46px;height:44px;padding:0 2px;overflow:hidden;border-radius:12px;background:var(--cam-nhat);color:var(--cam-dam);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.bieu-nhom{flex:0 0 auto;width:46px;height:44px;padding:0 2px;overflow:hidden;text-align:center;border-radius:12px;background:var(--cam-nhat);color:var(--cam-dam);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .bieu-nhom b{font-size:16px;font-weight:800;letter-spacing:-.4px}
-.bieu-nhom small{font-size:7.5px;font-weight:800;letter-spacing:0;margin-top:3px;text-transform:uppercase;white-space:nowrap;line-height:1}
+.bieu-nhom small{display:block;max-width:100%;font-size:7.5px;font-weight:800;letter-spacing:0;margin-top:3px;text-transform:uppercase;white-space:nowrap;line-height:1}
+.bieu-nhom small.dai{font-size:6.8px;letter-spacing:-.1px}
 .mo-ta-nhom{flex:1;min-width:0}
 .ten-nhom{display:block;font-weight:700;font-size:15.5px;letter-spacing:-.1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .phu-nhom{display:block;color:var(--mo);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -624,7 +625,7 @@ var luu = {
 };
 
 /* =================== APP OFFLINE: kết nối sổ, lưu trong máy, hàng chờ gửi =================== */
-var PHIEN_BAN_APP = '1.1.1';
+var PHIEN_BAN_APP = '1.1.2';
 function laUngDung() { return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); }
 var KN = (function () { try { return JSON.parse(luu.lay('ketnoi') || 'null'); } catch (e) { return null; } })();
 var CHO = (function () { try { return JSON.parse(luu.lay('cho') || '[]') || []; } catch (e) { return []; } })();
@@ -1246,7 +1247,7 @@ function bieuDong(ten) {
   if (!m) return '<b>' + esc(String(ten || '?').trim().charAt(0).toUpperCase() || '?') + '</b>';
   var b = m[2].trim();
   var phu = /pro\s*max/.test(b) ? 'Pro Max' : /pro/.test(b) ? 'Pro' : /air/.test(b) ? 'Air' : /plus/.test(b) ? 'Plus' : /max/.test(b) ? 'Max' : /mini/.test(b) ? 'mini' : b ? b.slice(0, 4) : '';
-  return '<b>' + esc(m[1].toUpperCase()) + '</b>' + (phu ? '<small>' + esc(phu) + '</small>' : '');
+  return '<b>' + esc(m[1].toUpperCase()) + '</b>' + (phu ? '<small' + (phu.length > 4 ? ' class="dai"' : '') + '>' + esc(phu) + '</small>' : '');
 }
 function soGb(g) { var m = String(g || '').match(/(\d+(?:[.,]\d+)?)\s*(tb|gb)/i); return m ? parseFloat(m[1].replace(',', '.')) * (/tb/i.test(m[2]) ? 1024 : 1) : 99999; }
 function chiaNhom(ds) {
@@ -1819,6 +1820,13 @@ $('#thanhMang').addEventListener('click', moHangCho);
 window.addEventListener('online', function () { if (S.token && KN) { henGui(300); taiSo(S.so); } });
 setInterval(function () { if (S.token && KN && choDangDoi().length && !S.dangGui) guiCho(); }, 30000);
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) {
+  var coBanCu = !!navigator.serviceWorker.controller, daTaiLai = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!coBanCu || daTaiLai) return;
+    var a = document.activeElement;
+    if (document.getElementById('manHop') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { bao('Đã có bản app mới. Đóng rồi mở lại app để cập nhật.', 4000); return; }
+    daTaiLai = true; location.reload();
+  });
   navigator.serviceWorker.register('sw.js').catch(function () {});
 }
 document.addEventListener('visibilitychange', function () {

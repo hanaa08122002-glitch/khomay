@@ -1,8 +1,8 @@
 /* Kho máy VIETANH 02 - giữ app trong máy để mở được khi mất mạng. */
-var BAN = 'khomay-1.1.1';
+var BAN = 'khomay-1.1.2';
 var TEP = ['./', './index.html', './manifest.webmanifest', './jsQR.js', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(BAN).then(function (c) { return c.addAll(TEP); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(BAN).then(function (c) { return c.addAll(TEP.map(function (u) { return new Request(u, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
 });
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (ks) {
@@ -23,7 +23,7 @@ self.addEventListener('fetch', function (e) {
   var khoa = req.mode === 'navigate' ? './index.html' : req;
   e.respondWith(caches.open(BAN).then(function (c) {
     return c.match(khoa, { ignoreSearch: true }).then(function (daCo) {
-      var moi = fetch(req).then(function (res) {
+      var moi = fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' })).then(function (res) {
         if (res && res.ok && res.type === 'basic') c.put(khoa, res.clone());
         return res;
       }).catch(function () { return daCo || Response.error(); });
