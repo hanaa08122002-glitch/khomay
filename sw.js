@@ -1,5 +1,5 @@
 /* Kho máy VIETANH 02 - giữ app trong máy để mở được khi mất mạng. */
-var BAN = 'khomay-1.0.3';
+var BAN = 'khomay-1.1.0';
 var TEP = ['./', './index.html', './manifest.webmanifest', './jsQR.js', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(BAN).then(function (c) { return c.addAll(TEP); }).then(function () { return self.skipWaiting(); }));
