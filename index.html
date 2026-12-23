@@ -431,7 +431,7 @@ var luu = {
 };
 
 /* =================== APP OFFLINE: kết nối sổ, lưu trong máy, hàng chờ gửi =================== */
-var PHIEN_BAN_APP = '1.0.1';
+var PHIEN_BAN_APP = '1.0.2';
 function laUngDung() { return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); }
 var KN = (function () { try { return JSON.parse(luu.lay('ketnoi') || 'null'); } catch (e) { return null; } })();
 var CHO = (function () { try { return JSON.parse(luu.lay('cho') || '[]') || []; } catch (e) { return []; } })();
@@ -467,7 +467,8 @@ function goiApi(url, than, gioCho) {
       }, function (e) {
         clearTimeout(hen);
         if (e && e.khongHop) { hong(e); return; }
-        var l = new Error('Không có mạng hoặc mạng chập chờn. Dữ liệu trong máy vẫn xem được.');
+        var l = new Error(navigator.onLine === false ? 'Không có mạng. Dữ liệu trong máy vẫn xem được.'
+          : 'Không kết nối được với sổ (mạng chập chờn hoặc Google đang lỗi). Dữ liệu trong máy vẫn xem được.');
         l.mang = true;
         S.mang = false; capNhatThanh();
         hong(l);
@@ -744,9 +745,12 @@ function docQRTrongMay(ma, qr) {
 }
 
 /* ----- Màn kết nối với sổ của cửa hàng ----- */
+function laLinkThu(chu) {
+  return /script\.google\.com\/[^\s"'<>]*\/s\/[A-Za-z0-9_-]{20,}\/dev(?=$|[?#\/\s"'<>])/.test(String(chu || ''));
+}
 function layUrlKetNoi(chu) {
   chu = String(chu || '').trim();
-  var m = chu.match(/script\.google\.com\/(?:[^\s"'<>]*?\/)?macros\/(?:[^\s\/"'<>]+\/)*?s\/([A-Za-z0-9_-]{20,})\/(?:exec|dev)/) ||
+  var m = chu.match(/script\.google\.com\/(?:[^\s"'<>]*?\/)?macros\/(?:[^\s\/"'<>]+\/)*?s\/([A-Za-z0-9_-]{20,})\/exec/) ||
     chu.match(/(?:^|[#?&\s]k=)(AKfy[A-Za-z0-9_-]{20,})/) || chu.match(/^(AKfy[A-Za-z0-9_-]{20,})$/);
   return m ? 'https://script.google.com/macros/s/' + m[1] + '/exec' : '';
 }
@@ -768,6 +772,10 @@ function hienKetNoi() {
 }
 function ketNoiVoi(chu) {
   var url = layUrlKetNoi(chu), loi = $('#loiKn');
+  if (!url && laLinkThu(chu)) {
+    loi.textContent = 'Mã này là link thử của Apps Script (đuôi /dev), điện thoại không dùng được. Trên máy tính, tải lại Sổ nhập hàng (F5), mở lại menu Sổ nhập hàng → Kết nối điện thoại để lấy mã mới (đuôi /exec).';
+    return Promise.resolve();
+  }
   if (!url) { loi.textContent = 'Đây không phải mã kết nối. Trên máy tính, mở menu Sổ nhập hàng → Kết nối điện thoại rồi quét lại.'; return Promise.resolve(); }
   loi.textContent = 'Đang kết nối…';
   return goiApi(url, { api: 'ping' }, 30000).then(function (o) {
@@ -780,7 +788,9 @@ function ketNoiVoi(chu) {
     hienDangNhap();
     if (!o.kq.coPin) $('#loiDn').textContent = 'Sổ chưa có mã PIN. Trên máy tính, vào menu Sổ nhập hàng → Đặt mã PIN cho app.';
   }).catch(function (e) {
-    loi.textContent = e.mang ? 'Không có mạng. Lần kết nối đầu tiên cần có mạng.' : e.message;
+    if (!e.mang) loi.textContent = e.message;
+    else if (navigator.onLine === false) loi.textContent = 'Không có mạng. Lần kết nối đầu tiên cần có mạng.';
+    else loi.textContent = 'Không kết nối được với sổ. Nếu máy đang có mạng: trên máy tính tải lại Sổ nhập hàng (F5), mở lại menu Kết nối điện thoại và quét mã mới. Vẫn lỗi thì kiểm tra Triển khai của sổ: Người có quyền truy cập phải là Bất kỳ ai.';
   });
 }
 var camKn = { luong: null, chay: false };
