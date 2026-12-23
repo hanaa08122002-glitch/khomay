@@ -431,7 +431,7 @@ var luu = {
 };
 
 /* =================== APP OFFLINE: kết nối sổ, lưu trong máy, hàng chờ gửi =================== */
-var PHIEN_BAN_APP = '1.0';
+var PHIEN_BAN_APP = '1.0.1';
 function laUngDung() { return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); }
 var KN = (function () { try { return JSON.parse(luu.lay('ketnoi') || 'null'); } catch (e) { return null; } })();
 var CHO = (function () { try { return JSON.parse(luu.lay('cho') || '[]') || []; } catch (e) { return []; } })();

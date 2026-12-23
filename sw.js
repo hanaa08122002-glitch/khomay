@@ -1,5 +1,5 @@
 /* Kho máy VIETANH 02 - giữ app trong máy để mở được khi mất mạng. */
-var BAN = 'khomay-1.0';
+var BAN = 'khomay-1.0.1';
 var TEP = ['./', './index.html', './manifest.webmanifest', './jsQR.js', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(BAN).then(function (c) { return c.addAll(TEP); }).then(function () { return self.skipWaiting(); }));
@@ -11,9 +11,15 @@ self.addEventListener('activate', function (e) {
 });
 /* Tệp của app: lấy bản trong máy cho nhanh, đồng thời tải bản mới (lần mở sau dùng bản mới).
    Yêu cầu tới Google (dữ liệu sổ) không đi qua đây. */
+var GOC = new URL('./', self.location).pathname;
 self.addEventListener('fetch', function (e) {
-  var req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  var req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (req.mode === 'navigate' && url.pathname !== GOC && url.pathname !== GOC + 'index.html') {
+    /* Trang khác (cập nhật, kiểm tra): lấy bản mới, mất mạng thì lấy bản trong máy nếu có */
+    e.respondWith(fetch(req).catch(function () { return caches.match(req, { ignoreSearch: true }).then(function (r) { return r || Response.error(); }); }));
+    return;
+  }
   var khoa = req.mode === 'navigate' ? './index.html' : req;
   e.respondWith(caches.open(BAN).then(function (c) {
     return c.match(khoa, { ignoreSearch: true }).then(function (daCo) {
