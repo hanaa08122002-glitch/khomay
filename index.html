@@ -71,6 +71,8 @@ header.cuon{box-shadow:0 1px 8px rgba(16,24,40,.06)}
 .chon-so{position:relative;z-index:1;display:flex;background:var(--mat2);border:1px solid var(--vien);border-radius:11px;padding:3px;flex:0 1 auto}
 .chon-so button{border:0;background:transparent;padding:6px 12px;border-radius:8px;font-weight:600;font-size:14px;color:var(--mo);white-space:nowrap}
 .chon-so button.chon{background:var(--mat);color:var(--chu);box-shadow:var(--bong)}
+@media (max-width:440px){ .hang-tren.ba-so{gap:8px} .hang-tren.ba-so .thuong-hieu{display:none} .hang-tren.ba-so .canh-dau{display:none} .hang-tren.ba-so .chon-so button{padding:6px 10px;font-size:13.5px} }
+@media (max-width:359px){ .hang-tren.ba-so .chon-so button{padding:6px 7px;font-size:13px} }
 .gian{flex:1;min-width:0;align-self:stretch;position:relative}
 .nut-tron{width:36px;height:36px;border-radius:10px;border:1px solid var(--vien);background:var(--mat);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;position:relative;z-index:1}
 .nut-tron svg{width:18px;height:18px}
@@ -603,6 +605,7 @@ td .pill.cho-gui{margin-left:4px}
       <div class="chon-so" id="chonSo">
         <button data-so="nh" class="chon">Nhập hàng</button>
         <button data-so="tl">Thanh lý</button>
+        <button data-so="xac" class="an">Xác</button>
       </div>
       <nav class="tab-tren" id="tabTren"></nav>
       <div class="gian"><svg class="canh-dau" viewBox="0 0 240 160" aria-hidden="true"><use href="#canhDao"/></svg></div>
@@ -686,7 +689,7 @@ var luu = {
 };
 
 /* =================== APP OFFLINE: kết nối sổ, lưu trong máy, hàng chờ gửi =================== */
-var PHIEN_BAN_APP = '1.2.0';
+var PHIEN_BAN_APP = '1.3.0';
 function laUngDung() { return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); }
 var KN = (function () { try { return JSON.parse(luu.lay('ketnoi') || 'null'); } catch (e) { return null; } })();
 var CHO = (function () { try { return JSON.parse(luu.lay('cho') || '[]') || []; } catch (e) { return []; } })();
@@ -896,7 +899,7 @@ function moHangCho() {
     var ten = [x.tenMay || (goc && goc.tenMay), x.gb || (goc && goc.gb), x.mau || (goc && goc.mau)].filter(Boolean).join(' · ') || (o.tam ? 'Máy mới' : 'Dòng ' + x.r);
     var imei = String(x.imei || (goc && goc.imei) || '');
     return '<div class="muc-cho' + (o.loi ? ' loi' : '') + '"><div><b>' + (o.tam ? 'Thêm' : 'Sửa') + '</b> · ' + esc(ten) +
-      (imei ? ' <span class="imei">' + imeiHien(imei) + '</span>' : '') + '<br><small>' + (o.ma === 'tl' ? 'Sổ thanh lý' : 'Sổ nhập hàng') + ' · ' + gioPhut(o.luc) + '</small>' +
+      (imei ? ' <span class="imei">' + imeiHien(imei) + '</span>' : '') + '<br><small>' + tenSo(o.ma) + ' · ' + gioPhut(o.luc) + '</small>' +
       (o.loi ? '<div class="loi-cho">' + esc(o.loi) + '</div><div class="hang-nut"><button class="nut" data-thu="' + o.id + '">Thử lại</button><button class="nut" data-bo="' + o.id + '">Bỏ thay đổi</button></div>' : '') +
       '</div></div>';
   }).join('') + '</div>';
@@ -1011,7 +1014,7 @@ function layUrlKetNoi(chu) {
 }
 function xoaDuLieuMay() {
   ['token', 'dl_nh', 'dl_tl', 'cho', 'so'].forEach(function (k) { luu.dat(k, null); });
-  S.token = null; S.goc = { nh: null, tl: null }; S.dl = { nh: null, tl: null }; S.coThanhLy = null; S.so = 'nh';
+  S.token = null; S.goc = { nh: null, tl: null, xac: null }; S.dl = { nh: null, tl: null, xac: null }; S.coThanhLy = null; S.coXac = null; S.so = 'nh';
   CHO = [];
 }
 function goiYCai() {
@@ -1095,20 +1098,23 @@ $('#doiKetNoi').onclick = function () { hienKetNoi(); };
 /* =================== Trạng thái =================== */
 var S = {
   token: luu.lay('token'),
-  so: luu.lay('so') === 'tl' ? 'tl' : 'nh',
-  dl: { nh: null, tl: null },
+  so: luu.lay('so') === 'tl' || luu.lay('so') === 'xac' ? luu.lay('so') : 'nh',
+  dl: { nh: null, tl: null, xac: null },
   man: 'kho',
-  loc: { nh: { tt: 'CONTON', q: '', ncc: '', sx: 'moi', kieu: luu.lay('kieu') === 'may' ? 'may' : 'nhom' }, tl: { tt: 'CONTON', q: '', ncc: '', sx: 'moi', kieu: luu.lay('kieu') === 'may' ? 'may' : 'nhom' } },
-  moNhom: { nh: {}, tl: {} },
+  loc: { nh: { tt: 'CONTON', q: '', ncc: '', sx: 'moi', kieu: luu.lay('kieu') === 'may' ? 'may' : 'nhom' }, tl: { tt: 'CONTON', q: '', ncc: '', sx: 'moi', kieu: luu.lay('kieu') === 'may' ? 'may' : 'nhom' },
+    xac: { tt: 'CONTON', q: '', ncc: '', sx: 'moi', kieu: luu.lay('kieu') === 'may' ? 'may' : 'nhom' } },
+  moNhom: { nh: {}, tl: {}, xac: {} },
   gioiHan: 60,
   ky: 'thang',
   dangTai: false,
   coThanhLy: null,
-  goc: { nh: null, tl: null },
+  coXac: null,
+  goc: { nh: null, tl: null, xac: null },
   mang: null,
   dangGui: false
 };
 var TEN_TT = { CONTON: 'Còn tồn', DABAN: 'Đã bán', BANTHO: 'Bán thợ', BACKDAUHANG: 'Back đầu hàng' };
+function tenSo(ma) { return ma === 'tl' ? 'Sổ thanh lý' : ma === 'xac' ? 'Sổ xác' : 'Sổ nhập hàng'; }
 
 var ICON = {
   kho: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>',
@@ -1141,7 +1147,7 @@ $('#formDn').addEventListener('submit', function (ev) {
 });
 function dangXuat(hetHan) {
   if (S.token && !hetHan) goi('app_dangXuat', S.token).catch(function () {});
-  S.token = null; luu.dat('token', null); S.dl = { nh: null, tl: null };
+  S.token = null; luu.dat('token', null); S.dl = { nh: null, tl: null, xac: null };
   hienDangNhap();
   if (hetHan) $('#loiDn').textContent = 'Phiên đăng nhập đã hết hạn, nhập lại mã PIN.';
 }
@@ -1164,6 +1170,8 @@ function veTab() {
 function veChonSo() {
   $$('#chonSo button').forEach(function (b) { b.classList.toggle('chon', b.dataset.so === S.so); });
   $('#chonSo [data-so="tl"]').classList.toggle('an', S.coThanhLy === false);
+  $('#chonSo [data-so="xac"]').classList.toggle('an', S.coXac !== true && S.so !== 'xac');
+  $('#dau .hang-tren').classList.toggle('ba-so', $$('#chonSo button:not(.an)').length > 2);
 }
 document.addEventListener('click', function (ev) {
   var b = ev.target.closest('[data-man]');
@@ -1188,14 +1196,16 @@ function taiSo(ma, bam) {
     dungLai(ma);
     var d0 = S.dl[ma];
     if (typeof d0.coThanhLy === 'boolean' && d0.coThanhLy !== S.coThanhLy) { S.coThanhLy = d0.coThanhLy; veChonSo(); }
+    if (typeof d0.coXac === 'boolean' && d0.coXac !== S.coXac) { S.coXac = d0.coXac; veChonSo(); }
     if (S.so === ma) ve();
   }
   var nut = $('#nutTai'); nut.classList.add('quay'); S.dangTai = true;
-  if (!S.dl[ma]) $('#noiDung').innerHTML = '<div class="cho"><i></i>Đang tải ' + (ma === 'nh' ? 'Sổ nhập hàng' : 'Sổ thanh lý') + '…</div>';
+  if (!S.dl[ma]) $('#noiDung').innerHTML = '<div class="cho"><i></i>Đang tải ' + tenSo(ma) + '…</div>';
   return goi('app_taiDuLieu', S.token, ma).then(function (d) {
     var daCo = !!S.dl[ma];
     S.goc[ma] = d; luuGoc(ma); dungLai(ma);
     if (typeof d.coThanhLy === 'boolean' && d.coThanhLy !== S.coThanhLy) { S.coThanhLy = d.coThanhLy; veChonSo(); }
+    if (typeof d.coXac === 'boolean' && d.coXac !== S.coXac) { S.coXac = d.coXac; veChonSo(); }
     if (S.so === ma && !(daCo && !bam && (S.man === 'quet' || S.man === 'them'))) {
       var a = document.activeElement;
       if (daCo && !bam && S.man === 'kho' && a && a.id === 'oTim') veDs(S.dl[ma]); else ve();
@@ -1212,9 +1222,16 @@ function taiSo(ma, bam) {
       if (!S.dl.nh) taiSo('nh'); else ve();
       return;
     }
+    if (ma === 'xac' && /Không có sổ|tab "Xác"/.test(e.message)) {
+      S.coXac = false; S.dl.xac = null; S.goc.xac = null; luu.dat('dl_xac', null);
+      if (S.so === 'xac') { S.so = 'nh'; luu.dat('so', 'nh'); }
+      veChonSo(); bao('Sổ này chưa có tab Xác.', 4000);
+      if (!S.dl.nh) taiSo('nh'); else ve();
+      return;
+    }
     if (e.mang) {
       if (!S.dl[ma]) {
-        $('#noiDung').innerHTML = '<div class="khoi"><div class="thong-bao do">Không có mạng, và máy này chưa có dữ liệu ' + (ma === 'nh' ? 'Sổ nhập hàng' : 'Sổ thanh lý') + '. Lần đầu mở sổ cần có mạng.</div><button class="nut chinh" id="thuLai">Thử lại</button></div>';
+        $('#noiDung').innerHTML = '<div class="khoi"><div class="thong-bao do">Không có mạng, và máy này chưa có dữ liệu ' + tenSo(ma) + '. Lần đầu mở sổ cần có mạng.</div><button class="nut chinh" id="thuLai">Thử lại</button></div>';
         $('#thuLai').onclick = function () { taiSo(ma); };
       } else if (bam) bao('Đang mất mạng. Đang xem dữ liệu lúc ' + S.dl[ma].luc, 3500);
       return;
