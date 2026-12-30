@@ -296,6 +296,9 @@ table.nho.chi-tiet th.dang-xep{color:var(--chu)}
 table.nho.chi-tiet th:first-child,table.nho.chi-tiet td:first-child{position:sticky;left:0;z-index:1;background:var(--mat);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 table.nho.chi-tiet tbody tr[data-bd]{cursor:pointer}
 table.nho.chi-tiet tbody tr[data-bd]:hover td{background:var(--mat2)}
+.the-in-dau{display:flex;gap:12px;align-items:center;justify-content:space-between}
+.the-in-dau p.mo{margin:4px 0 0}
+.the-in-dau .nut{flex:0 0 auto}
 .bc-chu-thich{color:var(--mo);font-size:12.5px;text-align:center;margin:14px 0 0}
 @media (min-width:600px){ .so-lieu.bc6{grid-template-columns:repeat(3,1fr)} }
 @media (min-width:1180px){ .so-lieu.bc6{grid-template-columns:repeat(6,1fr)} }
@@ -688,7 +691,7 @@ var luu = {
 };
 
 /* =================== APP OFFLINE: kết nối sổ, lưu trong máy, hàng chờ gửi =================== */
-var PHIEN_BAN_APP = '1.3.1';
+var PHIEN_BAN_APP = '1.3.2';
 function laUngDung() { return !!(window.navigator.standalone || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)); }
 var KN = (function () { try { return JSON.parse(luu.lay('ketnoi') || 'null'); } catch (e) { return null; } })();
 var CHO = (function () { try { return JSON.parse(luu.lay('cho') || '[]') || []; } catch (e) { return []; } })();
@@ -736,14 +739,14 @@ function goiApi(url, than, gioCho) {
 var API_TEN = {
   app_dangNhap: ['dangNhap', ['pin']], app_dangXuat: ['dangXuat', ['token']], app_taiDuLieu: ['taiDuLieu', ['token', 'ma']],
   app_docQR: ['docQR', ['token', 'ma', 'qr']], app_luuMay: ['luuMay', ['token', 'ma', 'd']],
-  app_dongBo: ['dongBo', ['token', 'ma']], app_inTon: ['inTon', ['token', 'ma']]
+  app_dongBo: ['dongBo', ['token', 'ma']], app_inTon: ['inTon', ['token', 'ma']], app_inDaBan: ['inDaBan', ['token', 'ma', 'tu', 'den', 'tenKy']]
 };
 function goi(ten) {
   var ts = [].slice.call(arguments, 1), dn = API_TEN[ten];
   if (!KN) return Promise.reject(new Error('Chưa kết nối với sổ của cửa hàng.'));
   var than = { api: dn[0] };
   dn[1].forEach(function (k, i) { than[k] = ts[i]; });
-  return goiApi(KN.url, than, ten === 'app_taiDuLieu' || ten === 'app_inTon' ? 60000 : 45000).then(function (o) {
+  return goiApi(KN.url, than, ten === 'app_taiDuLieu' || ten === 'app_inTon' || ten === 'app_inDaBan' ? 60000 : 45000).then(function (o) {
     if (o.ok) return o.kq;
     var m = String(o.loi || 'Lỗi không rõ').replace(/^(Exception|Error|ScriptError):\s*/i, '');
     var het = /PHIEN_HET_HAN/.test(m);
@@ -2061,9 +2064,16 @@ function veBaoCao(d) {
   h += '<div class="loc" id="chonKy">' + KY.map(function (k) { return '<button class="chip' + (S.ky === k[0] ? ' chon' : '') + '" data-ky="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>';
   h += '<p class="bc-ky">' + esc(B.tenKy) + (B.truoc ? ' · kỳ trước để so sánh: ' + esc(S.ky === 'thangTruoc' ? B.truoc.ten.replace('T', 'tháng ') : bcKhoangNgay(B.truoc.k)) : '') + '</p>';
   h += bcTheSo(B);
-  h += '<div class="khoi"><div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><div><h2>In danh sách máy còn tồn</h2>' +
-    '<p class="mo" style="margin:0">File PDF khổ A4, xếp theo ' + (d.coNcc ? 'NCC, ' : '') + 'tên máy, dung lượng.</p></div>' +
-    '<button class="nut chinh" id="nutIn">Xuất PDF</button></div><div id="ketQuaIn"></div></div>';
+  var theIn = '<div class="khoi the-in"><div class="the-in-dau"><div><h2>In danh sách máy còn tồn</h2>' +
+    '<p class="mo">' + B.ton.length + ' máy · file PDF khổ A4, xếp theo ' + (d.coNcc ? 'NCC, ' : '') + 'tên máy, dung lượng.</p></div>' +
+    '<button class="nut chinh" id="nutIn"' + (B.ton.length ? '' : ' disabled') + '>Xuất PDF</button></div><div id="ketQuaIn"></div></div>';
+  if (d.coInDaBan) {
+    theIn += '<div class="khoi the-in"><div class="the-in-dau"><div><h2>In danh sách máy đã bán</h2>' +
+      '<p class="mo">' + esc(B.tenKy) + ' · ' + B.nay.ban + ' máy · doanh thu ' + tienGon(B.nay.dt) + '. Đổi kỳ ở trên để in tháng khác.</p></div>' +
+      '<button class="nut chinh" id="nutInBan"' + (B.nay.ban ? '' : ' disabled') + '>Xuất PDF</button></div><div id="ketQuaInBan"></div></div>';
+    theIn = '<div class="hai-cot">' + theIn + '</div>';
+  }
+  h += theIn;
   h += bcTheThang(B);
   h += '<div class="hai-cot">' + bcTheDong(B) + bcTheTT(B) + '</div>';
   h += '<div class="hai-cot">' + bcTheTon(B) + bcTheTuoi(B) + '</div>';
@@ -2110,6 +2120,8 @@ function veBaoCao(d) {
   var x = $('#xemThieuGia');
   if (x) x.onclick = function (ev) { ev.stopPropagation(); var L = S.loc[S.so]; L.tt = 'CONTON'; L.q = ''; L.ncc = ''; L.dong = ''; L.dongTen = ''; L.sx = 'moi'; L.chuaGia = true; chuyenMan('kho'); };
   $('#nutIn').onclick = function () { inTon(d); };
+  var nb = $('#nutInBan');
+  if (nb) nb.onclick = function () { inDaBan(d, B); };
 }
 function inTon(d) {
   var nut = $('#nutIn'), vung = $('#ketQuaIn');
@@ -2122,6 +2134,24 @@ function inTon(d) {
       tai = URL.createObjectURL(new Blob([mang], { type: 'application/pdf' }));
     } catch (e) { tai = ''; }
     vung.innerHTML = '<div class="thong-bao xanh" style="margin-top:12px">Đã xuất ' + kq.soMay + ' máy còn tồn.</div><div class="hang-nut">' +
+      (tai && !laUngDung() ? '<a class="nut chinh" href="' + tai + '" download="' + esc(kq.ten) + '" target="_blank" rel="noopener">Tải / mở PDF</a>' : '') +
+      '<a class="nut" href="' + esc(kq.url) + '" target="_blank" rel="noopener">Mở trên Google Drive</a></div>';
+  }).catch(function (e) { vung.innerHTML = '<div class="thong-bao do" style="margin-top:12px">' + esc(e.mang ? 'Cần có mạng để xuất PDF.' : e.message) + '</div>'; })
+    .then(function () { nut.disabled = false; nut.textContent = 'Xuất PDF'; });
+}
+
+/* In danh sách máy đã bán trong kỳ đang chọn ở Báo cáo. */
+function inDaBan(d, B) {
+  var nut = $('#nutInBan'), vung = $('#ketQuaInBan');
+  nut.disabled = true; nut.textContent = 'Đang tạo PDF…'; vung.innerHTML = '';
+  goi('app_inDaBan', S.token, d.ma, B.kk[0], B.kk[1], B.tenKy).then(function (kq) {
+    var tai = '';
+    try {
+      var nhiPhan = atob(kq.b64), mang = new Uint8Array(nhiPhan.length);
+      for (var i = 0; i < nhiPhan.length; i++) mang[i] = nhiPhan.charCodeAt(i);
+      tai = URL.createObjectURL(new Blob([mang], { type: 'application/pdf' }));
+    } catch (e) { tai = ''; }
+    vung.innerHTML = '<div class="thong-bao xanh" style="margin-top:12px">Đã xuất ' + kq.soMay + ' máy đã bán, tổng ' + tien(kq.tong) + ' đ.</div><div class="hang-nut">' +
       (tai && !laUngDung() ? '<a class="nut chinh" href="' + tai + '" download="' + esc(kq.ten) + '" target="_blank" rel="noopener">Tải / mở PDF</a>' : '') +
       '<a class="nut" href="' + esc(kq.url) + '" target="_blank" rel="noopener">Mở trên Google Drive</a></div>';
   }).catch(function (e) { vung.innerHTML = '<div class="thong-bao do" style="margin-top:12px">' + esc(e.mang ? 'Cần có mạng để xuất PDF.' : e.message) + '</div>'; })
